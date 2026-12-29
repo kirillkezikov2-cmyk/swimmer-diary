@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Дневник пловца</title>
+  <style>
+    :root {
+      --bg: #0b1623;
+      --card: #12243a;
+      --accent: #00b4d8;
+      --accent-hover: #0096c7;
+      --gold: #f4b400;
+      --gold-bg: rgba(244, 180, 0, 0.12);
+      --text: #eef6ff;
+      --muted: #8eaac8;
+      --danger: #e63946;
+      --border: #1f3b5c;
+    }
+
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+
+    body {
+      margin: 0;
+      padding: 20px 14px 48px;
+      background: linear-gradient(180deg, #07101a 0%, var(--bg) 100%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .container { max-width: 720px; margin: 0 auto; }
+
+    h1 {
+      text-align: center;
+      font-size: 1.8rem;
+      margin: 0 0 6px;
+      color: var(--accent);
+    }
+
+    .subtitle {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.95rem;
+      margin-bottom: 20px;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .stat-value { font-size: 1.3rem; font-weight: 700; color: var(--accent); }
+    .stat-label { font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
+
+    .chart-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 20px;
+    }
+
+    .chart-title {
+      font-size: 0.95rem;
+      font-weight: 600;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .chart-title span {
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-weight: 400;
+    }
+
+    .chart-bars {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 8px;
+      align-items: end;
+      height: 150px;
+      padding-top: 22px;
+    }
+
+    .bar-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      height: 100%;
+    }
+
+    .bar-val {
+      font-size: 0.7rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+      white-space: nowrap;
+    }
+
+    .bar-track {
+      width: 100%;
+      max-width: 44px;
+      height: 100%;
+      display: flex;
+      align-items: flex-end;
+      background: rgba(255, 255, 255, 0.03);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      width: 100%;
+      background: linear-gradient(180deg, #48cae4 0%, var(--accent) 100%);
+      border-radius: 8px 8px 0 0;
+      transition: height 0.3s ease;
+      min-height: 0;
+    }
+
+    .bar-fill.today {
+      background: linear-gradient(180deg, #ffd166 0%, var(--gold) 100%);
+    }
+
+    .bar-label {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-top: 7px;
+      text-align: center;
+    }
+
+    .bar-label.today {
+      color: var(--gold);
+      font-weight: 600;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      color: #06131f;
+      border-color: var(--accent);
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 20px;
+      display: none;
+    }
+
+    .panel.active { display: block; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .full { grid-column: 1 / -1; }
+
+    label {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0b1929;
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+
+    .submit-btn {
+      margin-top: 12px;
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #06131f;
+      font-weight: 700;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .submit-btn:hover { background: var(--accent-hover); }
+
+    .list { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+
+    .item {
+      background: #0b1929;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .item.pr {
+      border-color: var(--gold);
+      background: var(--gold-bg);
+    }
+
+    .item-main {
+      font-weight: 600;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .pr-badge {
+      background: var(--gold);
+      color: #1f1700;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .item-sub { font-size: 0.82rem; color: var(--muted); margin-top: 3px; }
+
+    .del-btn {
+      background: transparent;
+      border: 1px solid var(--danger);
+      color: var(--danger);
+      border-radius: 8px;
+      padding: 6px 10px;
+      cursor: pointer;
+      font-size: 0.8rem;
+      flex-shrink: 0;
+    }
+
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.9rem;
+      padding: 16px 0;
+    }
+
+    @media (max-width: 520px) {
+      .stats { grid-template-columns: 1fr; }
+      .form-grid { grid-template-columns: 1fr; }
+      .chart-bars { gap: 4px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Дневник пловца</h1>
+    <div class="subtitle">Учёт ежедневной дистанции и результатов соревнований</div>
+
+    <div class="stats">
+      <div class="stat-card">
+        <div class="stat-value" id="totalDistance">0 м</div>
+        <div class="stat-label">Всего проплыто</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="todayDistance">0 м</div>
+        <div class="stat-label">За сегодня</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="compCount">0</div>
+        <div class="stat-label">Стартов</div>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-title">
+        Дистанция за последние 7 дней
+        <span id="weekTotalLabel">0 м за неделю</span>
+      </div>
+      <div class="chart-bars" id="weeklyChart"></div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('training')">Тренировки</button>
+      <button class="tab-btn" onclick="switchTab('competition')">Соревнования</button>
+    </div>
+
+    <div class="panel active" id="panel-training">
+      <form id="trainingForm">
+        <div class="form-grid">
+          <div>
+            <label for="trDate">Дата</label>
+            <input type="date" id="trDate" required />
+          </div>
+          <div>
+            <label for="trDist">Дистанция (в метрах)</label>
+            <input type="number" id="trDist" min="25" step="25" placeholder="Например, 2500" required />
+          </div>
+          <div>
+            <label for="trStyle">Основной стиль</label>
+            <select id="trStyle">
+              <option value="Кроль">Кроль</option>
+              <option value="Брасс">Брасс</option>
+              <option value="Баттерфляй">Баттерфляй</option>
+              <option value="На спине">На спине</option>
+              <option value="Комплекс">Комплекс</option>
+            </select>
+          </div>
+          <div>
+            <label for="trNote">Заметка (необязательно)</label>
+            <input type="text" id="trNote" placeholder="Самочувствие, задания..." />
+          </div>
+        </div>
+        <button class="submit-btn" type="submit">Добавить дистанцию</button>
+      </form>
+      <div class="list" id="trainingList"></div>
+    </div>
+
+    <div class="panel" id="panel-competition">
+      <form id="compForm">
+        <div class="form-grid">
+          <div>
+            <label for="cpDate">Дата</label>
+            <input type="date" id="cpDate" required />
+          </div>
+          <div>
+            <label for="cpName">Название соревнований</label>
+            <input type="text" id="cpName" placeholder="Кубок города" required />
+          </div>
+          <div>
+            <label for="cpDist">Дистанция и стиль</label>
+            <input type="text" id="cpDist" placeholder="100 м кроль" required />
+          </div>
+          <div>
+            <label for="cpTime">Результат (время)</label>
+            <input type="text" id="cpTime" placeholder="0:58.42" required />
+          </div>
+          <div class="full">
+            <label for="cpPlace">Место / комментарий (необязательно)</label>
+            <input type="text" id="cpPlace" placeholder="Например, 2 место" />
+          </div>
+        </div>
+        <button class="submit-btn" type="submit">Сохранить результат</button>
+      </form>
+      <div class="list" id="compList"></div>
+    </div>
+  </div>
+
+  <script>
+    const toLocalISO = (dateObj) => {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    };
+
+    const todayISO = toLocalISO(new Date());
+    document.getElementById('trDate').value = todayISO;
+    document.getElementById('cpDate').value = todayISO;
+
+    let trainings = JSON.parse(localStorage.getItem('swimmer_trainings') || '[]');
+    let comps = JSON.parse(localStorage.getItem('swimmer_comps') || '[]');
+
+    function saveData() {
+      localStorage.setItem('swimmer_trainings', JSON.stringify(trainings));
+      localStorage.setItem('swimmer_comps', JSON.stringify(comps));
+      render();
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-btn').forEach((btn, i) => {
+        btn.classList.toggle('active', (tab === 'training' && i === 0) || (tab === 'competition' && i === 1));
+      });
+      document.getElementById('panel-training').classList.toggle('active', tab === 'training');
+      document.getElementById('panel-competition').classList.toggle('active', tab === 'competition');
+    }
+
+    function parseTimeToSeconds(timeStr) {
+      const cleaned = timeStr.trim().replace(',', '.');
+      if (!cleaned) return Infinity;
+      const parts = cleaned.split(':').map(Number);
+      if (parts.some(isNaN)) return Infinity;
+      if (parts.length === 2) return parts[0] * 60 + parts[1];
+      if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+      return parts[0];
+    }
+
+    function normalizeDistKey(dist) {
+      return dist.trim().toLowerCase().replace(/\s+/g, ' ');
+    }
+
+    document.getElementById('trainingForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      trainings.unshift({
+        id: Date.now(),
+        date: document.getElementById('trDate').value,
+        dist: Number(document.getElementById('trDist').value),
+        style: document.getElementById('trStyle').value,
+        note: document.getElementById('trNote').value.trim()
+      });
+      document.getElementById('trDist').value = '';
+      document.getElementById('trNote').value = '';
+      saveData();
+    });
+
+    document.getElementById('compForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      comps.unshift({
+        id: Date.now(),
+        date: document.getElementById('cpDate').value,
+        name: document.getElementById('cpName').value.trim(),
+        dist: document.getElementById('cpDist').value.trim(),
+        time: document.getElementById('cpTime').value.trim(),
+        place: document.getElementById('cpPlace').value.trim()
+      });
+      document.getElementById('cpDist').value = '';
+      document.getElementById('cpTime').value = '';
+      document.getElementById('cpPlace').value = '';
+      saveData();
+    });
+
+    function deleteTraining(id) {
+      trainings = trainings.filter(t => t.id !== id);
+      saveData();
+    }
+
+    function deleteComp(id) {
+      comps = comps.filter(c => c.id !== id);
+      saveData();
+    }
+
+    function renderWeeklyChart() {
+      const days = [];
+      const dayNames = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date();
+        d.setDate(d.getDate() - i);
+        const iso = toLocalISO(d);
+        const dist = trainings
+          .filter(t => t.date === iso)
+          .reduce((sum, t) => sum + t.dist, 0);
+        days.push({
+          iso,
+          dist,
+          label: dayNames[d.getDay()],
+          isToday: iso === todayISO
+        });
+      }
+
+      const maxDist = Math.max(...days.map(d => d.dist), 1);
+      const weekTotal = days.reduce((sum, d) => sum + d.dist, 0);
+      document.getElementById('weekTotalLabel').textContent = `${weekTotal.toLocaleString('ru-RU')} м за неделю`;
+
+      document.getElementById('weeklyChart').innerHTML = days.map(d => {
+        const pct = d.dist > 0 ? Math.max((d.dist / maxDist) * 100, 6) : 0;
+        return `
+          <div class="bar-col" title="${d.iso}: ${d.dist} м">
+            <div class="bar-val">${d.dist > 0 ? d.dist : '—'}</div>
+            <div class="bar-track">
+              <div class="bar-fill ${d.isToday ? 'today' : ''}" style="height: ${pct}%;"></div>
+            </div>
+            <div class="bar-label ${d.isToday ? 'today' : ''}">${d.label}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function render() {
+      const total = trainings.reduce((sum, t) => sum + t.dist, 0);
+      const todaySum = trainings
+        .filter(t => t.date === todayISO)
+        .reduce((sum, t) => sum + t.dist, 0);
+
+      document.getElementById('totalDistance').textContent = `${total.toLocaleString('ru-RU')} м`;
+      document.getElementById('todayDistance').textContent = `${todaySum.toLocaleString('ru-RU')} м`;
+      document.getElementById('compCount').textContent = comps.length;
+
+      renderWeeklyChart();
+
+      const trList = document.getElementById('trainingList');
+      if (!trainings.length) {
+        trList.innerHTML = '<div class="empty">Пока нет записей о тренировках</div>';
+      } else {
+        trList.innerHTML = trainings.map(t => `
+          <div class="item">
+            <div>
+              <div class="item-main">${t.dist.toLocaleString('ru-RU')} м · ${t.style}</div>
+              <div class="item-sub">${t.date}${t.note ? ' — ' + t.note : ''}</div>
+            </div>
+            <button class="del-btn" onclick="deleteTraining(${t.id})">Удалить</button>
+          </div>
+        `).join('');
+      }
+
+      const bestByDist = {};
+      comps.forEach(c => {
+        const key = normalizeDistKey(c.dist);
+        const sec = parseTimeToSeconds(c.time);
+        if (sec !== Infinity) {
+          if (bestByDist[key] === undefined || sec < bestByDist[key]) {
+            bestByDist[key] = sec;
+          }
+        }
+      });
+
+      const cpList = document.getElementById('compList');
+      if (!comps.length) {
+        cpList.innerHTML = '<div class="empty">Пока нет результатов соревнований</div>';
+      } else {
+        cpList.innerHTML = comps.map(c => {
+          const key = normalizeDistKey(c.dist);
+          const sec = parseTimeToSeconds(c.time);
+          const isPR = sec !== Infinity && bestByDist[key] === sec;
+          return `
+            <div class="item ${isPR ? 'pr' : ''}">
+              <div>
+                <div class="item-main">
+                  ${c.dist} — ${c.time}
+                  ${isPR ? '<span class="pr-badge">🏆 Личный рекорд</span>' : ''}
+                </div>
+                <div class="item-sub">${c.date} · ${c.name}${c.place ? ' · ' + c.place : ''}</div>
+              </div>
+              <button class="del-btn" onclick="deleteComp(${c.id})">Удалить</button>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    render();
+  </script>
+</body>
+</html>
