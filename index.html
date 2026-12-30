@@ -1,0 +1,1838 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Дневник пловца</title>
+  <style>
+    :root {
+      --bg: #0b1623;
+      --card: #12243a;
+      --card-inner: #0b1929;
+      --accent: #00b4d8;
+      --accent-hover: #0096c7;
+      --gold: #f4b400;
+      --gold-bg: rgba(244, 180, 0, 0.12);
+      --ok: #2ec4b6;
+      --ok-bg: rgba(46, 196, 182, 0.14);
+      --text: #eef6ff;
+      --muted: #8eaac8;
+      --danger: #e63946;
+      --border: #1f3b5c;
+    }
+
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+
+    body {
+      margin: 0;
+      padding: 20px 14px 48px;
+      background: linear-gradient(180deg, #07101a 0%, var(--bg) 100%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .container { max-width: 820px; margin: 0 auto; }
+
+    h1 { text-align: center; font-size: 1.8rem; margin: 0 0 6px; color: var(--accent); }
+    .subtitle { text-align: center; color: var(--muted); font-size: 0.92rem; margin-bottom: 16px; }
+
+    .motto-banner {
+      background: rgba(0, 180, 216, 0.1);
+      border: 1px solid rgba(0, 180, 216, 0.35);
+      border-radius: 12px;
+      padding: 11px 14px;
+      margin-bottom: 16px;
+      font-size: 0.9rem;
+      color: #d8f3ff;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .motto-refresh {
+      background: transparent;
+      border: 1px solid rgba(0, 180, 216, 0.45);
+      color: var(--accent);
+      border-radius: 8px;
+      padding: 5px 9px;
+      font-size: 0.78rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .stat-value { font-size: 1.3rem; font-weight: 700; color: var(--accent); }
+    .stat-label { font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
+
+    .chart-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 20px;
+    }
+
+    .chart-title {
+      font-size: 0.95rem;
+      font-weight: 600;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .chart-title span { font-size: 0.8rem; color: var(--muted); font-weight: 400; }
+
+    .chart-bars {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 8px;
+      align-items: end;
+      height: 140px;
+      padding-top: 20px;
+    }
+
+    .bar-col { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; }
+    .bar-val { font-size: 0.7rem; color: var(--muted); margin-bottom: 5px; white-space: nowrap; }
+
+    .bar-track {
+      width: 100%;
+      max-width: 44px;
+      height: 100%;
+      display: flex;
+      align-items: flex-end;
+      background: rgba(255, 255, 255, 0.03);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      width: 100%;
+      background: linear-gradient(180deg, #48cae4 0%, var(--accent) 100%);
+      border-radius: 8px 8px 0 0;
+      transition: height 0.3s ease;
+    }
+
+    .bar-fill.today { background: linear-gradient(180deg, #ffd166 0%, var(--gold) 100%); }
+    .bar-label { font-size: 0.72rem; color: var(--muted); margin-top: 7px; text-align: center; }
+    .bar-label.today { color: var(--gold); font-weight: 600; }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+
+    .tab-btn {
+      padding: 10px 6px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.82rem;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .tab-btn.active { background: var(--accent); color: #06131f; border-color: var(--accent); }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 20px;
+      display: none;
+    }
+
+    .panel.active { display: block; }
+
+    .subcard {
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 16px;
+    }
+
+    .subcard-title {
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin: 0 0 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .edit-banner {
+      background: rgba(244, 180, 0, 0.14);
+      border: 1px solid rgba(244, 180, 0, 0.5);
+      color: #ffe28a;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      display: none;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.86rem;
+    }
+
+    .edit-banner.visible { display: flex; }
+
+    .cancel-edit-btn {
+      background: transparent;
+      border: 1px solid #ffe28a;
+      color: #ffe28a;
+      border-radius: 7px;
+      padding: 4px 9px;
+      cursor: pointer;
+      font-size: 0.78rem;
+      white-space: nowrap;
+    }
+
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .form-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .full { grid-column: 1 / -1; }
+    label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; }
+
+    input, select {
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #081320;
+      color: var(--text);
+      font-size: 0.92rem;
+    }
+
+    .tasks-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 14px 0 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+
+    .tasks-header span { font-size: 0.78rem; color: var(--muted); font-weight: 400; }
+    .tasks-list { display: flex; flex-direction: column; gap: 8px; }
+
+    .task-row {
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      display: grid;
+      grid-template-columns: 105px 1fr 1fr auto;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .task-num { font-size: 0.75rem; color: var(--accent); font-weight: 700; grid-column: 1 / -1; margin-bottom: -2px; }
+
+    .remove-task-btn {
+      background: transparent;
+      border: 1px solid var(--danger);
+      color: var(--danger);
+      border-radius: 8px;
+      width: 36px;
+      height: 36px;
+      cursor: pointer;
+      font-size: 1rem;
+    }
+
+    .add-task-btn {
+      margin-top: 10px;
+      width: 100%;
+      padding: 10px;
+      border: 1px dashed var(--accent);
+      border-radius: 10px;
+      background: rgba(0, 180, 216, 0.08);
+      color: var(--accent);
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    .add-task-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .sum-preview {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(0, 180, 216, 0.12);
+      border: 1px solid rgba(0, 180, 216, 0.35);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.92rem;
+    }
+
+    .sum-preview strong { color: var(--accent); font-size: 1.05rem; }
+
+    .submit-btn {
+      margin-top: 12px;
+      width: 100%;
+      padding: 11px;
+      border: none;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #06131f;
+      font-weight: 700;
+      font-size: 0.96rem;
+      cursor: pointer;
+    }
+
+    .submit-btn:hover { background: var(--accent-hover); }
+
+    .secondary-btn {
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--accent);
+      background: rgba(0, 180, 216, 0.1);
+      color: var(--accent);
+      font-weight: 600;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+
+    .list { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+
+    .item {
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .item-content { flex: 1; min-width: 0; }
+    .item.pr { border-color: var(--gold); background: var(--gold-bg); }
+    .item.disabled-slot { opacity: 0.52; }
+    .item-main { font-weight: 600; font-size: 0.98rem; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+
+    .badge { font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+    .pr-badge { background: var(--gold); color: #1f1700; }
+    .goal-ok { background: var(--ok-bg); color: var(--ok); border: 1px solid rgba(46, 196, 182, 0.45); }
+    .goal-near { background: rgba(255, 209, 102, 0.16); color: #ffd166; border: 1px solid rgba(255, 209, 102, 0.45); }
+    .goal-miss { background: rgba(230, 57, 70, 0.16); color: #ff8fa3; border: 1px solid rgba(230, 57, 70, 0.45); }
+    .countdown-pill { background: rgba(0, 180, 216, 0.16); color: var(--accent); border: 1px solid rgba(0, 180, 216, 0.4); }
+
+    .item-sub { font-size: 0.82rem; color: var(--muted); margin-top: 4px; }
+
+    .item-cheer {
+      margin-top: 7px;
+      font-size: 0.83rem;
+      color: #d8f3ff;
+      background: rgba(255, 255, 255, 0.04);
+      border-left: 3px solid var(--accent);
+      padding: 6px 9px;
+      border-radius: 0 8px 8px 0;
+    }
+
+    .item-tasks {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(31, 59, 92, 0.7);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .item-task-line { font-size: 0.82rem; color: #d6e8ff; display: flex; justify-content: space-between; gap: 8px; }
+    .item-task-line span:last-child { color: var(--accent); font-weight: 600; white-space: nowrap; }
+
+    .item-actions { display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
+
+    .edit-btn {
+      background: rgba(244, 180, 0, 0.12);
+      border: 1px solid var(--gold);
+      color: #ffd166;
+      border-radius: 8px;
+      padding: 5px 9px;
+      cursor: pointer;
+      font-size: 0.78rem;
+      white-space: nowrap;
+    }
+
+    .cal-btn {
+      background: rgba(0, 180, 216, 0.12);
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      border-radius: 8px;
+      padding: 5px 9px;
+      cursor: pointer;
+      font-size: 0.78rem;
+      white-space: nowrap;
+    }
+
+    .del-btn {
+      background: transparent;
+      border: 1px solid var(--danger);
+      color: var(--danger);
+      border-radius: 8px;
+      padding: 5px 9px;
+      cursor: pointer;
+      font-size: 0.78rem;
+    }
+
+    .split-mode-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+
+    .pill-btn {
+      padding: 8px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: #081320;
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.84rem;
+      cursor: pointer;
+    }
+
+    .pill-btn.active { background: rgba(0, 180, 216, 0.18); color: var(--accent); border-color: var(--accent); }
+
+    .split-inputs-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .map-buttons {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .map-card-btn {
+      padding: 14px 10px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--card-inner);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 0.92rem;
+      cursor: pointer;
+      text-align: center;
+      transition: 0.2s;
+    }
+
+    .map-card-btn:hover { border-color: var(--accent); background: rgba(0, 180, 216, 0.12); }
+    .map-card-btn small { display: block; font-weight: 400; color: var(--muted); font-size: 0.74rem; margin-top: 4px; }
+
+    .stopwatch-box { text-align: center; padding: 6px 0; }
+
+    .stopwatch-display {
+      font-size: clamp(2.4rem, 11vw, 3.8rem);
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 2px;
+      color: var(--accent);
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 12px;
+      margin: 12px 0;
+    }
+
+    .pace-banner {
+      background: rgba(0, 180, 216, 0.12);
+      border: 1px solid rgba(0, 180, 216, 0.4);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      font-size: 0.88rem;
+      text-align: left;
+      line-height: 1.45;
+    }
+
+    .stopwatch-controls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .sw-btn { padding: 12px; border-radius: 10px; border: 1px solid var(--border); font-weight: 700; font-size: 0.95rem; cursor: pointer; }
+    .sw-start { background: var(--accent); color: #06131f; border-color: var(--accent); }
+    .sw-lap { background: var(--card-inner); color: var(--text); border-color: var(--accent); }
+    .sw-reset { background: var(--card-inner); color: var(--muted); }
+
+    .std-table-wrap { overflow-x: auto; margin-top: 12px; }
+
+    table.std-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.81rem;
+      background: var(--card-inner);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .std-table th, .std-table td {
+      border: 1px solid var(--border);
+      padding: 7px 6px;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .std-table th { background: rgba(0, 180, 216, 0.14); color: var(--accent); }
+    .std-warn { color: #ffd166; background: rgba(244, 180, 0, 0.12); font-weight: 600; }
+    .delta-ok { color: var(--ok); font-weight: 700; }
+    .delta-bad { color: #ff8fa3; font-weight: 700; }
+
+    .std-link {
+      display: inline-block;
+      margin-top: 10px;
+      color: var(--accent);
+      font-size: 0.86rem;
+      text-decoration: none;
+      border-bottom: 1px dashed var(--accent);
+    }
+
+    .empty { text-align: center; color: var(--muted); font-size: 0.88rem; padding: 12px 0; }
+    .hint-note { margin-top: 8px; font-size: 0.78rem; color: var(--muted); line-height: 1.45; }
+
+    @media (max-width: 640px) {
+      .stats { grid-template-columns: 1fr; }
+      .tabs { grid-template-columns: repeat(3, 1fr); }
+      .form-grid, .form-grid-3 { grid-template-columns: 1fr; }
+      .map-buttons { grid-template-columns: 1fr; }
+      .task-row { grid-template-columns: 1fr 1fr auto; }
+      .task-row .task-desc { grid-column: 1 / -1; }
+      .chart-bars { gap: 4px; }
+      .stopwatch-controls { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Дневник пловца</h1>
+    <div class="subtitle">Тренировки, расписания, сплит-калькулятор, карты бассейнов, секундомер и разряды</div>
+
+    <div class="motto-banner">
+      <div id="mottoText">Загружаем настрой...</div>
+      <button type="button" class="motto-refresh" onclick="cycleMotto()">Новая фраза</button>
+    </div>
+
+    <div class="stats">
+      <div class="stat-card">
+        <div class="stat-value" id="totalDistance">0 м</div>
+        <div class="stat-label">Всего проплыто</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="todayDistance">0 м</div>
+        <div class="stat-label">За сегодня</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="compCount">0</div>
+        <div class="stat-label">Стартов</div>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-title">
+        Дистанция за последние 7 дней
+        <span id="weekTotalLabel">0 м за неделю</span>
+      </div>
+      <div class="chart-bars" id="weeklyChart"></div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('training')">Тренировки</button>
+      <button class="tab-btn" onclick="switchTab('competition')">Соревнования</button>
+      <button class="tab-btn" onclick="switchTab('stopwatch')">Секундомер</button>
+      <button class="tab-btn" onclick="switchTab('standards')">Разряды</button>
+      <button class="tab-btn" onclick="switchTab('pools')">Бассейны</button>
+    </div>
+
+    <!-- ВКЛАДКА ТРЕНИРОВКИ -->
+    <div class="panel active" id="panel-training">
+      <div class="subcard">
+        <div class="subcard-title">
+          <span>Расписание тренировок</span>
+          <span id="nextTrScheduleHint" style="font-size:0.78rem; color:var(--muted); font-weight:400;"></span>
+        </div>
+        <form id="trScheduleForm">
+          <div class="form-grid-3">
+            <div>
+              <label for="trsDay">День недели</label>
+              <select id="trsDay">
+                <option value="1">Понедельник</option>
+                <option value="2">Вторник</option>
+                <option value="3">Среда</option>
+                <option value="4">Четверг</option>
+                <option value="5">Пятница</option>
+                <option value="6">Суббота</option>
+                <option value="0">Воскресенье</option>
+              </select>
+            </div>
+            <div>
+              <label for="trsTime">Время</label>
+              <input type="time" id="trsTime" value="18:00" required />
+            </div>
+            <div>
+              <label for="trsPool">Бассейн / дорожка</label>
+              <input type="text" id="trsPool" placeholder="25 м, дорожка 3" />
+            </div>
+            <div class="full">
+              <label for="trsNote">Заметка к занятию</label>
+              <input type="text" id="trsNote" placeholder="Например: техника, инвентарь, тренер..." />
+            </div>
+          </div>
+          <button class="submit-btn" id="trsSubmitBtn" type="submit">Добавить в расписание</button>
+        </form>
+        <div class="list" id="trScheduleList"></div>
+      </div>
+
+      <div class="edit-banner" id="trEditBanner">
+        <span>Режим редактирования тренировки</span>
+        <button type="button" class="cancel-edit-btn" onclick="cancelTrainingEdit()">Отмена</button>
+      </div>
+
+      <form id="trainingForm">
+        <div class="form-grid">
+          <div>
+            <label for="trDate">Дата</label>
+            <input type="date" id="trDate" required />
+          </div>
+          <div>
+            <label for="trNote">Заметка к тренировке</label>
+            <input type="text" id="trNote" placeholder="Самочувствие, бассейн..." />
+          </div>
+        </div>
+
+        <div class="tasks-header">
+          Задания за тренировку
+          <span id="tasksCountLabel">1 из 15</span>
+        </div>
+
+        <div class="tasks-list" id="tasksContainer"></div>
+
+        <button type="button" class="add-task-btn" id="addTaskBtn" onclick="addTaskRow()">
+          + Добавить задание (до 15)
+        </button>
+
+        <div class="sum-preview">
+          <span>Сумма за тренировку:</span>
+          <strong id="formSumPreview">0 м</strong>
+        </div>
+
+        <button class="submit-btn" id="trSubmitBtn" type="submit">Сохранить тренировку</button>
+      </form>
+      <div class="list" id="trainingList"></div>
+    </div>
+
+    <!-- ВКЛАДКА СОРЕВНОВАНИЯ -->
+    <div class="panel" id="panel-competition">
+      <!-- РАСПИСАНИЕ СОРЕВНОВАНИЙ -->
+      <div class="subcard">
+        <div class="subcard-title">Расписание соревнований</div>
+        <form id="cpScheduleForm">
+          <div class="form-grid">
+            <div>
+              <label for="cpsDate">Дата старта</label>
+              <input type="date" id="cpsDate" required />
+            </div>
+            <div>
+              <label for="cpsTitle">Турнир / этап</label>
+              <input type="text" id="cpsTitle" placeholder="Первенство области" required />
+            </div>
+            <div>
+              <label for="cpsDist">Дистанция</label>
+              <input type="text" id="cpsDist" placeholder="100 м на спине (25 м)" />
+            </div>
+            <div>
+              <label for="cpsNote">Заметка / место проведения</label>
+              <input type="text" id="cpsNote" placeholder="Разминка в 09:00" />
+            </div>
+          </div>
+          <button class="submit-btn" type="submit">Добавить в расписание стартов</button>
+        </form>
+        <div class="list" id="cpScheduleList"></div>
+      </div>
+
+      <!-- КАЛЬКУЛЯТОР СПЛИТОВ -->
+      <div class="subcard">
+        <div class="subcard-title">Калькулятор сплитов (отрезков)</div>
+        <div class="split-mode-toggle">
+          <button type="button" class="pill-btn active" id="modeReverseBtn" onclick="setSplitMode('reverse')">От итогового времени</button>
+          <button type="button" class="pill-btn" id="modeForwardBtn" onclick="setSplitMode('forward')">Сложить отрезки</button>
+        </div>
+
+        <div class="form-grid-3">
+          <div>
+            <label for="splitTotalDist">Дистанция (м)</label>
+            <select id="splitTotalDist" onchange="renderSplitCalculator()">
+              <option value="50">50 м</option>
+              <option value="100" selected>100 м</option>
+              <option value="200">200 м</option>
+              <option value="400">400 м</option>
+              <option value="800">800 м</option>
+              <option value="1500">1500 м</option>
+            </select>
+          </div>
+          <div>
+            <label for="splitStep">Шаг отрезка (м)</label>
+            <select id="splitStep" onchange="renderSplitCalculator()">
+              <option value="25">25 м</option>
+              <option value="50" selected>50 м</option>
+              <option value="100">100 м</option>
+            </select>
+          </div>
+          <div id="splitTacticWrap">
+            <label for="splitTactic">Тактика</label>
+            <select id="splitTactic" onchange="renderSplitCalculator()">
+              <option value="even">Равномерно</option>
+              <option value="negative">Негативный сплит</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="splitReverseBox" style="margin-top:10px;">
+          <label for="splitTargetTime">Целевое итоговое время (например 1:05.88 или 58.40)</label>
+          <input type="text" id="splitTargetTime" value="1:05.88" oninput="renderSplitCalculator()" />
+        </div>
+
+        <div id="splitForwardBox" style="display:none; margin-top:10px;">
+          <div class="hint-note" style="margin-top:0;">Введи время каждого отрезка (в секундах или мм:сс.сс):</div>
+          <div class="split-inputs-grid" id="splitInputsGrid"></div>
+        </div>
+
+        <div class="std-table-wrap" id="splitResultWrap"></div>
+        <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">
+          <button type="button" class="secondary-btn" onclick="applySplitToComp('goal')">Подставить в «Цель»</button>
+          <button type="button" class="secondary-btn" onclick="applySplitToComp('time')">Подставить в «Факт»</button>
+        </div>
+      </div>
+
+      <!-- ФОРМА РЕЗУЛЬТАТА СОРЕВНОВАНИЙ -->
+      <div class="edit-banner" id="cpEditBanner">
+        <span>Режим редактирования соревнования</span>
+        <button type="button" class="cancel-edit-btn" onclick="cancelCompEdit()">Отмена</button>
+      </div>
+
+      <form id="compForm">
+        <div class="form-grid">
+          <div>
+            <label for="cpDate">Дата соревнований</label>
+            <input type="date" id="cpDate" required />
+          </div>
+          <div>
+            <label for="cpName">Название соревнований</label>
+            <input type="text" id="cpName" placeholder="Кубок города" required />
+          </div>
+          <div>
+            <label for="cpDist">Дистанция и стиль</label>
+            <input type="text" id="cpDist" placeholder="100 м кроль" required />
+          </div>
+          <div>
+            <label for="cpGoal">Цель (хочу выполнить)</label>
+            <input type="text" id="cpGoal" placeholder="0:58.00" />
+          </div>
+          <div>
+            <label for="cpTime">Факт (выполнил, необязательно)</label>
+            <input type="text" id="cpTime" placeholder="0:57.85" />
+          </div>
+          <div>
+            <label for="cpPlace">Место / комментарий</label>
+            <input type="text" id="cpPlace" placeholder="Например, 2 место" />
+          </div>
+        </div>
+        <button class="submit-btn" id="cpSubmitBtn" type="submit">Сохранить соревнование</button>
+      </form>
+      <div class="hint-note">
+        На iPhone уведомления в фоне надёжнее всего работают через <strong>«В календарь»</strong> (событие с напоминанием за 1 день).
+      </div>
+      <div class="list" id="compList"></div>
+    </div>
+
+    <!-- ВКЛАДКА СЕКУНДОМЕР -->
+    <div class="panel" id="panel-stopwatch">
+      <div class="subcard">
+        <div class="subcard-title">Настройка заплыва под разряд</div>
+        <div class="form-grid-3">
+          <div>
+            <label for="swAthlete">Спортсмен / дорожка</label>
+            <input type="text" id="swAthlete" placeholder="Например: Дорожка 4" />
+          </div>
+          <div>
+            <label for="swPool">Бассейн</label>
+            <select id="swPool" onchange="onSwConfigChange(true)">
+              <option value="25">25 м (SCM)</option>
+              <option value="50">50 м (LCM)</option>
+            </select>
+          </div>
+          <div>
+            <label for="swSex">Пол</label>
+            <select id="swSex" onchange="onSwConfigChange(false)">
+              <option value="M">Мужчины</option>
+              <option value="F">Женщины</option>
+            </select>
+          </div>
+          <div>
+            <label for="swEvent">Дистанция и стиль</label>
+            <select id="swEvent" onchange="onSwConfigChange(false)"></select>
+          </div>
+          <div>
+            <label for="swRank">Целевой разряд</label>
+            <select id="swRank" onchange="onSwConfigChange(false)"></select>
+          </div>
+          <div>
+            <label for="swStep">Шаг отсечки</label>
+            <select id="swStep" onchange="renderSwPlan()">
+              <option value="25">25 м</option>
+              <option value="50">50 м</option>
+              <option value="100">100 м</option>
+            </select>
+          </div>
+          <div class="full">
+            <label for="swTargetTime">Целевое время (подставляется автоматически, можно поправить вручную)</label>
+            <input type="text" id="swTargetTime" placeholder="1:06.70" oninput="renderSwPlan()" />
+          </div>
+        </div>
+      </div>
+
+      <div class="stopwatch-box">
+        <div class="stopwatch-display" id="swDisplay">00:00.00</div>
+        <div class="pace-banner" id="swPaceBanner">
+          Выбери дистанцию и разряд выше — здесь появится план по отрезкам и живой пересчёт темпа после каждой отсечки.
+        </div>
+        <div class="stopwatch-controls">
+          <button type="button" class="sw-btn sw-start" id="swStartBtn" onclick="toggleStopwatch()">Старт</button>
+          <button type="button" class="sw-btn sw-lap" onclick="addLap()">Отсечка</button>
+          <button type="button" class="sw-btn sw-reset" onclick="resetStopwatch()">Сброс</button>
+        </div>
+        <div class="std-table-wrap" id="swPlanTableWrap"></div>
+      </div>
+    </div>
+
+    <!-- ВКЛАДКА РАЗРЯДЫ -->
+    <div class="panel" id="panel-standards">
+      <div class="form-grid">
+        <div>
+          <label for="stdPoolFilter">Бассейн</label>
+          <select id="stdPoolFilter" onchange="renderStandards()">
+            <option value="50">50 м (LCM)</option>
+            <option value="25">25 м (SCM)</option>
+          </select>
+        </div>
+        <div>
+          <label for="stdSexFilter">Пол</label>
+          <select id="stdSexFilter" onchange="renderStandards()">
+            <option value="M">Мужчины</option>
+            <option value="F">Женщины</option>
+          </select>
+        </div>
+        <div>
+          <label for="stdStyleFilter">Стиль</label>
+          <select id="stdStyleFilter" onchange="renderStandards()">
+            <option value="all">Все стили</option>
+            <option value="Вольный">Вольный</option>
+            <option value="На спине">На спине</option>
+            <option value="Брасс">Брасс</option>
+            <option value="Баттерфляй">Баттерфляй</option>
+            <option value="Комплекс">Комплекс</option>
+          </select>
+        </div>
+        <div>
+          <label for="stdTimeInput">Проверить своё время (например 0:24.80 или 1:02.70)</label>
+          <input type="text" id="stdTimeInput" placeholder="Введи время для сверки" oninput="renderStandards()" />
+        </div>
+      </div>
+
+      <a class="std-link" href="https://mswimming.by/standards" target="_blank" rel="noopener">
+        Источник: разрядная таблица Республики Беларусь — mswimming.by/standards
+      </a>
+
+      <div class="hint-note" id="stdFootnote"></div>
+
+      <div class="std-table-wrap">
+        <table class="std-table">
+          <thead id="standardsHead"></thead>
+          <tbody id="standardsBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ВКЛАДКА БАССЕЙНЫ -->
+    <div class="panel" id="panel-pools">
+      <div class="subcard">
+        <div class="subcard-title">Поиск бассейнов на картах</div>
+        <div class="form-grid">
+          <div class="full">
+            <label for="poolQueryInput">Город или уточнение запроса</label>
+            <input type="text" id="poolQueryInput" placeholder="Например: Гомель бассейн" />
+          </div>
+        </div>
+        <div class="map-buttons">
+          <button type="button" class="map-card-btn" onclick="openPoolMap('yandex')">
+            Яндекс.Карты
+            <small>Открыть поиск бассейнов</small>
+          </button>
+          <button type="button" class="map-card-btn" onclick="openPoolMap('google')">
+            Google Карты
+            <small>Открыть поиск бассейнов</small>
+          </button>
+          <button type="button" class="map-card-btn" onclick="openPoolMap('2gis')">
+            2GIS
+            <small>Открыть поиск бассейнов</small>
+          </button>
+        </div>
+        <div class="hint-note">
+          Если оставить поле пустым, откроется общий поиск по слову «бассейн» рядом с тобой. Последний запрос сохраняется автоматически.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const MAX_TASKS = 15;
+    const DAY_NAMES_FULL = ['Воскресенье', 'Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота'];
+
+    const CHEER_PHRASES = [
+      'Плюс одна тренировка в копилку — красава!',
+      'Вода любит упорных. Отличная работа!',
+      'Даже тяжёлая тренировка лучше пропущенной. Так держать!',
+      'Шаг за шагом к новому личному рекорду.',
+      'Техника и характер сегодня на месте.',
+      'Каждый гребок сейчас строит твой финиш.',
+      'Свежий вход в дневник — свежий заряд на дорожке.',
+      'Не ищи лёгкой воды — становись сильнее в любой.',
+      'Метры складываются в секунды. Продолжай!',
+      'Сегодняшний объём окупится на старте.',
+      'Спокойная голова на повороте — быстрый выход.',
+      'Дисциплина побеждает усталость.',
+      'Ты уже сделал больше, чем те, кто остался на диване.',
+      'Красивый пронос и чёткий толчок — держи фокус.',
+      'Твой темп растёт, даже когда кажется, что стоишь на месте.',
+      'Отличный день, чтобы отточить детали.',
+      'Сила — в регулярности, а не в случайном всплеске.',
+      'Поймай чувство воды и не отпускай его.',
+      'Чем честнее работа на серии, тем легче на полтиннике.',
+      'Второе дыхание всегда ближе, чем кажется.',
+      'Держи корпус ровно — скорость сама придёт.',
+      'С каждым визитом в бассейн ты опаснее для соперников.',
+      'Маленькие победы на тренировках — фундамент медалей.',
+      'Уважай восстановление так же, как и работу.',
+      'Сегодня ты заложил ещё один кирпич в свой результат.',
+      'Пусть тумбочка ждёт — ты к ней идёшь.',
+      'Соберись на последних метрах — там всё решается.',
+      'Ошибок не бывает, бывает обратная связь от воды.',
+      'Твой максимум ещё впереди.',
+      'Отличная серия — запиши ощущения, пока свежие.',
+      'Терпение на дистанции — твой главный козырь.',
+      'Сделай красиво, чисто и до самого касания.',
+      'Характер куётся на скучных отрезках.',
+      'Новый день — новый шанс улучшить технику.',
+      'Вода всё помнит: и труд, и смелость.',
+      'Погнали! Дорожка готова.',
+      'Свежий старт дня — время показать класс.',
+      'Держи захват до конца и не бросай ноги.',
+      'Каждый поворот — твой бесплатный разгон.',
+      'Ты ближе к нормативу, чем вчера.'
+    ];
+
+    const GOAL_HIT_CHEERS = [
+      'Мощно! План выполнен — вся работа в бассейне не зря.',
+      'Чистый кайф! Ты сделал это, двигаемся дальше.',
+      'Отличный старт! Следующая планка уже ждёт.'
+    ];
+    const GOAL_NEAR_CHEERS = [
+      'Буквально пара сотых! В следующий раз точно заберёшь.',
+      'Очень близко к цели — уже почти в кармане.'
+    ];
+    const GOAL_MISS_CHEERS = [
+      'Это просто очередной старт и опыт. Сделай выводы и плыви дальше.',
+      'Не каждый день рекордный, но каждый заплыв делает тебя сильнее.'
+    ];
+
+    const STANDARDS_25 = {
+      M: [
+        { style: 'Вольный', dist: '50 м вольный', m: 50, msmk: '21,36', ms: '22,65', kms: '23,80', r1: '24,80', r2: '29,80', r3: '32,30', y1: '38,80', y2: '45,80' },
+        { style: 'Вольный', dist: '100 м вольный', m: 100, msmk: '47,58', ms: '50,40', kms: '54,20', r1: '58,40', r2: '1.05,70', r3: '1.14,20', y1: '1.26,70', y2: '1.43,50' },
+        { style: 'Вольный', dist: '200 м вольный', m: 200, msmk: '1.45,04', ms: '1.51,75', kms: '2.00,50', r1: '2.09,50', r2: '2.26,50', r3: '2.46,50', y1: '3.10,50', y2: '3.15,00' },
+        { style: 'Вольный', dist: '400 м вольный', m: 400, msmk: '3.43,29', ms: '3.59,00', kms: '4.15,50', r1: '4.35,50', r2: '5.11,50', r3: '6.01,00', y1: '', y2: '' },
+        { style: 'Вольный', dist: '800 м вольный', m: 800, msmk: '7.47,71', ms: '8.17,00', kms: '9.02,50', r1: '9.33,50', r2: '10.33,50', r3: '12.35,50', y1: '', y2: '' },
+        { style: 'Вольный', dist: '1500 м вольный', m: 1500, msmk: '15,03,01', ms: '15.38,50', kms: '17.13,50', r1: '18.17,50', r2: '20.31,50', r3: '24.20,50', y1: '', y2: '' },
+        { style: 'На спине', dist: '50 м на спине', m: 50, msmk: '23,85', ms: '26,00', kms: '27,80', r1: '30,80', r2: '32,80', r3: '35,80', y1: '44,80', y2: '50,80' },
+        { style: 'На спине', dist: '100 м на спине', m: 100, msmk: '51,67', ms: '57,40', kms: '1.01,70', r1: '1.06,70', r2: '1.14,20', r3: '1.23,20', y1: '1.34,70', y2: '' },
+        { style: 'На спине', dist: '200 м на спине', m: 200, msmk: '1.54,04', ms: '2.05,55', kms: '2.12,50', r1: '2.19,00', r2: '2.39,00', r3: '3.04,00', y1: '3.32,50', y2: '' },
+        { style: 'Брасс', dist: '50 м брасс', m: 50, msmk: '26,96', ms: '28,45', kms: '30,30', r1: '31,80', r2: '35,80', r3: '40,30', y1: '51,80', y2: '55,80' },
+        { style: 'Брасс', dist: '100 м брасс', m: 100, msmk: '58,54', ms: '1.03,40', kms: '1.07,20', r1: '1.11,50', r2: '1.19,70', r3: '1.29,20', y1: '1.49,70', y2: '2.03,50' },
+        { style: 'Брасс', dist: '200 м брасс', m: 200, msmk: '2.08,48', ms: '2.19,25', kms: '2.29,00', r1: '2.41,00', r2: '2.55,50', r3: '3.13,00', y1: '3.49,50', y2: '' },
+        { style: 'Баттерфляй', dist: '50 м баттерфляй', m: 50, msmk: '23,04', ms: '24,15', kms: '26,50', r1: '27,80', r2: '31,80', r3: '36,30', y1: '44,80', y2: '50,80' },
+        { style: 'Баттерфляй', dist: '100 м баттерфляй', m: 100, msmk: '51,23', ms: '54,40', kms: '59,20', r1: '1.03,20', r2: '1.10,20', r3: '1.22,20', y1: '1.34,70', y2: '' },
+        { style: 'Баттерфляй', dist: '200 м баттерфляй', m: 200, msmk: '1.56,66', ms: '2.03,75', kms: '2.10,50', r1: '2.19,50', r2: '2.40,00', r3: '3.04,00', y1: '3.32,50', y2: '' },
+        { style: 'Комплекс', dist: '100 м комплекс', m: 100, msmk: '53,81', ms: '56,90', kms: '1.01,70', r1: '1.06,20', r2: '1.12,20', r3: '1.19,20', y1: '1.39,70', y2: '' },
+        { style: 'Комплекс', dist: '200 м комплекс', m: 200, msmk: '1.57,44', ms: '2.06,75', kms: '2.15,50', r1: '2.25,50', r2: '2.43,50', r3: '3.00,00', y1: '3.35,50', y2: '' },
+        { style: 'Комплекс', dist: '400 м комплекс', m: 400, msmk: '4.13,66', ms: '4.31,00', kms: '4.49,50', r1: '5.08,00', r2: '5.49,50', r3: '6.36,50', y1: '', y2: '' }
+      ],
+      F: [
+        { style: 'Вольный', dist: '50 м вольный', m: 50, msmk: '24,65', ms: '25,95', kms: '27,30', r1: '28,80', r2: '31,80', r3: '35,50', y1: '41,80', y2: '48,80' },
+        { style: 'Вольный', dist: '100 м вольный', m: 100, msmk: '53,85', ms: '56,40', kms: '1.01,70', r1: '1.05,20', r2: '1.11,70', r3: '1.21,20', y1: '1.33,70', y2: '' },
+        { style: 'Вольный', dist: '200 м вольный', m: 200, msmk: '1.56,81', ms: '2.04,25', kms: '2.13,50', r1: '2.21,50', r2: '2.39,00', r3: '2.54,50', y1: '3.24,50', y2: '' },
+        { style: 'Вольный', dist: '400 м вольный', m: 400, msmk: '4.08,20', ms: '4.23,00', kms: '4.39,50', r1: '5.00,50', r2: '5.40,00', r3: '6.28,50', y1: '', y2: '' },
+        { style: 'Вольный', dist: '800 м вольный', m: 800, msmk: '8.35,24', ms: '9.00,00', kms: '9.46,50', r1: '10.26,00', r2: '11.48,50', r3: '13.36,00', y1: '', y2: '' },
+        { style: 'Вольный', dist: '1500 м вольный', m: 1500, msmk: '16.26,50', ms: '17.22,50', kms: '19.30,00', r1: '20.28,00', r2: '23.18,00', r3: '28.14,00', y1: '', y2: '' },
+        { style: 'На спине', dist: '50 м на спине', m: 50, msmk: '27,16', ms: '28,85', kms: '31,30', r1: '32,80', r2: '35,30', r3: '38,30', y1: '49,80', y2: '' },
+        { style: 'На спине', dist: '100 м на спине', m: 100, msmk: '58,84', ms: '1.04,00', kms: '1.09,20', r1: '1.12,70', r2: '1.20,70', r3: '1.28,70', y1: '1.45,70', y2: '2.08,50' },
+        { style: 'На спине', dist: '200 м на спине', m: 200, msmk: '2.07,49', ms: '2.18,75', kms: '2.30,50', r1: '2.39,50', r2: '3.01,50', r3: '3.27,00', y1: '3.47,50', y2: '4.36,00' },
+        { style: 'Брасс', dist: '50 м брасс', m: 50, msmk: '30,79', ms: '32,65', kms: '34,80', r1: '36,30', r2: '39,30', r3: '43,30', y1: '57,80', y2: '1.03,80' },
+        { style: 'Брасс', dist: '100 м брасс', m: 100, msmk: '1.06,55', ms: '1.12,40', kms: '1.18,20', r1: '1.23,20', r2: '1.31,20', r3: '1.41,20', y1: '2.03,70', y2: '' },
+        { style: 'Брасс', dist: '200 м брасс', m: 200, msmk: '2.23,37', ms: '2.35,25', kms: '2.45,00', r1: '2.56,00', r2: '3.14,00', r3: '3.32,50', y1: '4.15,50', y2: '' },
+        { style: 'Баттерфляй', dist: '50 м баттерфляй', m: 50, msmk: '26,30', ms: '27,50', kms: '30,80', r1: '32,80', r2: '35,30', r3: '38,30', y1: '50,80', y2: '' },
+        { style: 'Баттерфляй', dist: '100 м баттерфляй', m: 100, msmk: '58,50', ms: '1.01,90', kms: '1.07,20', r1: '1.12,20', r2: '1.22,20', r3: '1.32,20', y1: '1.49,70', y2: '' },
+        { style: 'Баттерфляй', dist: '200 м баттерфляй', m: 200, msmk: '2.09,76', ms: '2.17,75', kms: '2.27,00', r1: '2.36,50', r2: '3.01,50', r3: '3.25,00', y1: '3.51,50', y2: '' },
+        { style: 'Комплекс', dist: '100 м комплекс', m: 100, msmk: '1.00,77', ms: '1.04,90', kms: '1.07,70', r1: '1.11,70', r2: '1.16,80', r3: '1.24,70', y1: '1.47,70', y2: '2.04,70' },
+        { style: 'Комплекс', dist: '200 м комплекс', m: 200, msmk: '2.11,76', ms: '2.21,75', kms: '2.32,50', r1: '2.42,50', r2: '3.03,00', r3: '3.23,50', y1: '3.50,50', y2: '' },
+        { style: 'Комплекс', dist: '400 м комплекс', m: 400, msmk: '4.40,35', ms: '5.01,00', kms: '5.24,00', r1: '5.44,00', r2: '6.34,00', r3: '7.14,00', y1: '', y2: '' }
+      ]
+    };
+
+    const STANDARDS_50 = {
+      M: [
+        { style: 'Вольный', dist: '50 м вольный', m: 50, msmk: '21,87', ms: '23,40', kms: '24,80', r1: '25,80', r2: '29,80', r3: '34,30' },
+        { style: 'Вольный', dist: '100 м вольный', m: 100, msmk: '47,98', ms: '51,90', kms: '55,70', r1: '59,70', r2: '1.07,70', r3: '1.15,70' },
+        { style: 'Вольный', dist: '200 м вольный', m: 200, msmk: '1.45,97', ms: '1.54,75', kms: '2.02,50', r1: '2.12,00', r2: '2.29,50', r3: '2.48,50' },
+        { style: 'Вольный', dist: '400 м вольный', m: 400, msmk: '3.46,60', ms: '4.05,00', kms: '4.21,50', r1: '4.41,50', r2: '5.17,00', r3: '6.08,00' },
+        { style: 'Вольный', dist: '800 м вольный', m: 800, msmk: '7.48,97', ms: '8.29,00', kms: '9.13,00', r1: '9.45,00', r2: '10.45,00', r3: '12.46,00' },
+        { style: 'Вольный', dist: '1500 м вольный', m: 1500, msmk: '14.57,85', ms: '16.15,00', kms: '17.32,50', r1: '18.41,00', r2: '20.52,50', r3: '24.34,00' },
+        { style: 'На спине', dist: '50 м на спине', m: 50, msmk: '24,83', ms: '26,85', kms: '28,80', r1: '30,50', r2: '33,80', r3: '36,80' },
+        { style: 'На спине', dist: '100 м на спине', m: 100, msmk: '53,42', ms: '58,90', kms: '1.03,70', r1: '1.08,20', r2: '1.15,20', r3: '1.24,70' },
+        { style: 'На спине', dist: '200 м на спине', m: 200, msmk: '1.56,94', ms: '2.08,55', kms: '2.15,00', r1: '2.22,00', r2: '2.42,00', r3: '3.06,50' },
+        { style: 'Брасс', dist: '50 м брасс', m: 50, msmk: '27,05', ms: '29,20', kms: '31,30', r1: '32,80', r2: '36,30', r3: '41,30' },
+        { style: 'Брасс', dist: '100 м брасс', m: 100, msmk: '59,54', ms: '1.04,90', kms: '1.08,70', r1: '1.12,20', r2: '1.20,20', r3: '1.30,70' },
+        { style: 'Брасс', dist: '200 м брасс', m: 200, msmk: '2.09,82', ms: '2.22,25', kms: '2.31,50', r1: '2.44,00', r2: '3.57,50', r3: '3.14,50', note: 'На сайте указано 3.57,50 (возможна опечатка: 2.57,50)' },
+        { style: 'Баттерфляй', dist: '50 м баттерфляй', m: 50, msmk: '23,19', ms: '24,90', kms: '26,80', r1: '28,30', r2: '32,80', r3: '36,80' },
+        { style: 'Баттерфляй', dist: '100 м баттерфляй', m: 100, msmk: '51,37', ms: '55,90', kms: '1.00,70', r1: '1.04,70', r2: '1.11,40', r3: '1.22,70' },
+        { style: 'Баттерфляй', dist: '200 м баттерфляй', m: 200, msmk: '1.55,41', ms: '2.06,75', kms: '2.13,50', r1: '2.22,50', r2: '2.42,00', r3: '3.04,50' },
+        { style: 'Комплекс', dist: '200 м комплекс', m: 200, msmk: '1.58,07', ms: '2.09,75', kms: '2.18,00', r1: '2.28,00', r2: '2.46,00', r3: '3.02,50' },
+        { style: 'Комплекс', dist: '400 м комплекс', m: 400, msmk: '4.13,43', ms: '4.37,00', kms: '4.54,00', r1: '5.11,50', r2: '5.53,50', r3: '6.38,00' }
+      ],
+      F: [
+        { style: 'Вольный', dist: '50 м вольный', m: 50, msmk: '24,64', ms: '26,70', kms: '27,80', r1: '29,30', r2: '33,30', r3: '37,30' },
+        { style: 'Вольный', dist: '100 м вольный', m: 100, msmk: '53,60', ms: '57,90', kms: '1.02,70', r1: '1.06,70', r2: '1.12,70', r3: '1.22,70' },
+        { style: 'Вольный', dist: '200 м вольный', m: 200, msmk: '1.56,81', ms: '2.07,25', kms: '2.16,00', r1: '2.24,00', r2: '2.40,50', r3: '2.57,50' },
+        { style: 'Вольный', dist: '400 м вольный', m: 400, msmk: '4.06,53', ms: '4.29,00', kms: '4.43,50', r1: '5.06,00', r2: '5.47,00', r3: '6.32,50' },
+        { style: 'Вольный', dist: '800 м вольный', m: 800, msmk: '8.29,45', ms: '9.12,00', kms: '10.00,00', r1: '10.37,50', r2: '12.00,50', r3: '13.46,00' },
+        { style: 'Вольный', dist: '1500 м вольный', m: 1500, msmk: '16.14,09', ms: '17.45,00', kms: '19.48,00', r1: '20.50,00', r2: '23.40,00', r3: '28.22,50' },
+        { style: 'На спине', dist: '50 м на спине', m: 50, msmk: '27,87', ms: '29,20', kms: '32,50', r1: '33,70', r2: '36,00', r3: '38,50' },
+        { style: 'На спине', dist: '100 м на спине', m: 100, msmk: '59,65', ms: '1.06,40', kms: '1.10,50', r1: '1.14,20', r2: '1.22,20', r3: '1.30,20' },
+        { style: 'На спине', dist: '200 м на спине', m: 200, msmk: '2.09,66', ms: '2.21,75', kms: '2.33,00', r1: '2.43,00', r2: '3.05,00', r3: '3.29,00' },
+        { style: 'Брасс', dist: '50 м брасс', m: 50, msmk: '30,53', ms: '33,40', kms: '35,30', r1: '37,00', r2: '40,30', r3: '44,30' },
+        { style: 'Брасс', dist: '100 м брасс', m: 100, msmk: '1.06,65', ms: '1.13,90', kms: '1.19,70', r1: '1.24,20', r2: '1.32,20', r3: '1.42,20' },
+        { style: 'Брасс', dist: '200 м брасс', m: 200, msmk: '2.24,62', ms: '2.38,25', kms: '2.48,00', r1: '2.59,00', r2: '3.15,50', r3: '3.34,50' },
+        { style: 'Баттерфляй', dist: '50 м баттерфляй', m: 50, msmk: '25,95', ms: '28,25', kms: '31,30', r1: '33,30', r2: '35,80', r3: '38,80' },
+        { style: 'Баттерфляй', dist: '100 м баттерфляй', m: 100, msmk: '57,68', ms: '1.03,40', kms: '1.08,70', r1: '1.13,20', r2: '1.23,20', r3: '1.33,20' },
+        { style: 'Баттерфляй', dist: '200 м баттерфляй', m: 200, msmk: '2.08,52', ms: '2.20,75', kms: '2.30,00', r1: '2.40,50', r2: '3.04,50', r3: '3.27,50' },
+        { style: 'Комплекс', dist: '200 м комплекс', m: 200, msmk: '2.10,95', ms: '2.24,75', kms: '2.34,50', r1: '2.44,00', r2: '3.05,50', r3: '3.24,50' },
+        { style: 'Комплекс', dist: '400 м комплекс', m: 400, msmk: '4.39,65', ms: '5.07,00', kms: '5.29,50', r1: '5.50,00', r2: '6.37,50', r3: '7.20,00' }
+      ]
+    };
+
+    const visitCount = Number(localStorage.getItem('swimmer_visit_count') || '0') + 1;
+    localStorage.setItem('swimmer_visit_count', String(visitCount));
+    let mottoIndex = (visitCount - 1) % CHEER_PHRASES.length;
+
+    const toLocalISO = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const todayISO = toLocalISO(new Date());
+    document.getElementById('trDate').value = todayISO;
+    document.getElementById('cpDate').value = todayISO;
+    document.getElementById('cpsDate').value = todayISO;
+
+    let trainings = JSON.parse(localStorage.getItem('swimmer_trainings') || '[]');
+    let comps = JSON.parse(localStorage.getItem('swimmer_comps') || '[]');
+    let trSchedule = JSON.parse(localStorage.getItem('swimmer_tr_schedule') || '[]');
+    let cpSchedule = JSON.parse(localStorage.getItem('swimmer_cp_schedule') || '[]');
+    document.getElementById('poolQueryInput').value = localStorage.getItem('swimmer_pool_query') || '';
+
+    let draftTasks = [{ dist: '', style: 'Кроль', desc: '' }];
+    let editingTrainingId = null;
+    let editingCompId = null;
+    let splitMode = 'reverse';
+    let lastCalcTotalFormatted = '';
+
+    function saveData() {
+      localStorage.setItem('swimmer_trainings', JSON.stringify(trainings));
+      localStorage.setItem('swimmer_comps', JSON.stringify(comps));
+      localStorage.setItem('swimmer_tr_schedule', JSON.stringify(trSchedule));
+      localStorage.setItem('swimmer_cp_schedule', JSON.stringify(cpSchedule));
+      render();
+    }
+
+    function daysUntil(dateStr) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const target = new Date(y, m - 1, d);
+      const now = new Date();
+      return Math.round((target - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000);
+    }
+
+    function parseTimeToSeconds(timeStr) {
+      if (!timeStr) return Infinity;
+      const cleaned = String(timeStr).trim().replace(/,/g, '.');
+      if (!cleaned) return Infinity;
+      if (cleaned.includes(':')) {
+        const parts = cleaned.split(':').map(Number);
+        if (parts.some(isNaN)) return Infinity;
+        if (parts.length === 2) return parts[0] * 60 + parts[1];
+        if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+        return Infinity;
+      }
+      const dotParts = cleaned.split('.');
+      if (dotParts.length === 3) {
+        const mins = Number(dotParts[0]), secs = Number(dotParts[1]);
+        const hundredths = Number(dotParts[2].padEnd(2, '0').slice(0, 2));
+        if ([mins, secs, hundredths].some(isNaN)) return Infinity;
+        return mins * 60 + secs + hundredths / 100;
+      }
+      const val = Number(cleaned);
+      return isNaN(val) ? Infinity : val;
+    }
+
+    function formatSeconds(sec) {
+      if (!isFinite(sec) || sec < 0) return '—';
+      const totalCentis = Math.round(sec * 100);
+      const centis = totalCentis % 100;
+      const totalSec = Math.floor(totalCentis / 100);
+      const s = totalSec % 60;
+      const m = Math.floor(totalSec / 60);
+      return m > 0
+        ? `${m}:${String(s).padStart(2, '0')}.${String(centis).padStart(2, '0')}`
+        : `${s}.${String(centis).padStart(2, '0')}`;
+    }
+
+    function normalizeDistKey(dist) { return dist.trim().toLowerCase().replace(/\s+/g, ' '); }
+    function pickById(list, seed) { return list[Math.abs(seed) % list.length]; }
+
+    function switchTab(tab) {
+      const order = ['training', 'competition', 'stopwatch', 'standards', 'pools'];
+      document.querySelectorAll('.tab-btn').forEach((btn, i) => btn.classList.toggle('active', order[i] === tab));
+      order.forEach(name => document.getElementById(`panel-${name}`).classList.toggle('active', name === tab));
+      if (tab === 'standards') renderStandards();
+      if (tab === 'competition') renderSplitCalculator();
+      if (tab === 'stopwatch') renderSwPlan();
+    }
+
+    function renderMotto() {
+      const upcoming = [...comps, ...cpSchedule]
+        .map(c => ({ name: c.name || c.title, diffDays: daysUntil(c.date) }))
+        .filter(c => c.diffDays >= 0)
+        .sort((a, b) => a.diffDays - b.diffDays);
+
+      let text = CHEER_PHRASES[mottoIndex % CHEER_PHRASES.length];
+      if (upcoming.length && visitCount % 5 === 0) {
+        const nearest = upcoming[0];
+        if (nearest.diffDays === 0) text = `Сегодня старт «${nearest.name}»! Покажи всё, что наработал.`;
+        else if (nearest.diffDays <= 7) text = `До «${nearest.name}» осталось ${nearest.diffDays} дн. — спокойнее, ты готов!`;
+      }
+      document.getElementById('mottoText').textContent = text;
+    }
+
+    function cycleMotto() {
+      mottoIndex = (mottoIndex + 1) % CHEER_PHRASES.length;
+      document.getElementById('mottoText').textContent = CHEER_PHRASES[mottoIndex];
+    }
+
+    /* --- РАСПИСАНИЕ ТРЕНИРОВОК --- */
+    document.getElementById('trScheduleForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      trSchedule.push({
+        id: Date.now(),
+        day: Number(document.getElementById('trsDay').value),
+        time: document.getElementById('trsTime').value,
+        pool: document.getElementById('trsPool').value.trim(),
+        note: document.getElementById('trsNote').value.trim(),
+        enabled: true
+      });
+      document.getElementById('trsPool').value = '';
+      document.getElementById('trsNote').value = '';
+      saveData();
+    });
+
+    function toggleTrSchedule(id) {
+      trSchedule = trSchedule.map(s => s.id === id ? { ...s, enabled: !s.enabled } : s);
+      saveData();
+    }
+
+    function deleteTrSchedule(id) {
+      trSchedule = trSchedule.filter(s => s.id !== id);
+      saveData();
+    }
+
+    function renderTrSchedule() {
+      const box = document.getElementById('trScheduleList');
+      const hint = document.getElementById('nextTrScheduleHint');
+      const sorted = [...trSchedule].sort((a, b) => a.day - b.day || a.time.localeCompare(b.time));
+      if (!sorted.length) {
+        box.innerHTML = '<div class="empty">Расписание пока пустое</div>';
+        hint.textContent = '';
+        return;
+      }
+
+      const todayDay = new Date().getDay();
+      const active = sorted.filter(s => s.enabled);
+      if (active.length) {
+        const next = active.sort((a, b) => ((a.day - todayDay + 7) % 7) - ((b.day - todayDay + 7) % 7) || a.time.localeCompare(b.time))[0];
+        const diff = (next.day - todayDay + 7) % 7;
+        hint.textContent = `Ближайшая: ${diff === 0 ? 'сегодня' : DAY_NAMES_FULL[next.day]} в ${next.time}`;
+      } else {
+        hint.textContent = '';
+      }
+
+      box.innerHTML = sorted.map(s => `
+        <div class="item ${s.enabled ? '' : 'disabled-slot'}">
+          <div class="item-content">
+            <div class="item-main">${DAY_NAMES_FULL[s.day]} · ${s.time} ${s.enabled ? '' : '<span class="badge goal-miss">Выкл</span>'}</div>
+            <div class="item-sub">${[s.pool, s.note].filter(Boolean).join(' — ') || 'Без заметки'}</div>
+          </div>
+          <div class="item-actions">
+            <button type="button" class="cal-btn" onclick="toggleTrSchedule(${s.id})">${s.enabled ? 'Выкл' : 'Вкл'}</button>
+            <button type="button" class="del-btn" onclick="deleteTrSchedule(${s.id})">Удалить</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    /* --- РАСПИСАНИЕ СОРЕВНОВАНИЙ --- */
+    document.getElementById('cpScheduleForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      cpSchedule.push({
+        id: Date.now(),
+        date: document.getElementById('cpsDate').value,
+        title: document.getElementById('cpsTitle').value.trim(),
+        dist: document.getElementById('cpsDist').value.trim(),
+        note: document.getElementById('cpsNote').value.trim()
+      });
+      document.getElementById('cpsTitle').value = '';
+      document.getElementById('cpsDist').value = '';
+      document.getElementById('cpsNote').value = '';
+      saveData();
+    });
+
+    function deleteCpSchedule(id) {
+      cpSchedule = cpSchedule.filter(s => s.id !== id);
+      saveData();
+    }
+
+    function downloadCalendarICS(id, date, summary, desc) {
+      const cleanDate = date.replace(/-/g, '');
+      const ics = [
+        'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Swimmer Diary//RU', 'BEGIN:VEVENT',
+        `UID:swimmer-${id}@diary`, `DTSTART;VALUE=DATE:${cleanDate}`,
+        `SUMMARY:${summary}`, `DESCRIPTION:${desc}`,
+        'BEGIN:VALARM', 'TRIGGER:-P1D', 'ACTION:DISPLAY', `DESCRIPTION:Завтра соревнования: ${summary}`, 'END:VALARM',
+        'END:VEVENT', 'END:VCALENDAR'
+      ].join('\r\n');
+      const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `start-${date}.ics`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function renderCpSchedule() {
+      const box = document.getElementById('cpScheduleList');
+      const sorted = [...cpSchedule].sort((a, b) => a.date.localeCompare(b.date));
+      if (!sorted.length) {
+        box.innerHTML = '<div class="empty">Предстоящие старты не добавлены</div>';
+        return;
+      }
+      box.innerHTML = sorted.map(s => {
+        const diff = daysUntil(s.date);
+        const pill = diff === 0
+          ? '<span class="badge countdown-pill">Сегодня</span>'
+          : (diff > 0 ? `<span class="badge countdown-pill">Через ${diff} дн.</span>` : '<span class="badge goal-miss">Прошло</span>');
+        const safeTitle = s.title.replace(/'/g, "\\'");
+        const safeDesc = [s.dist, s.note].filter(Boolean).join(' | ').replace(/'/g, "\\'");
+        return `
+          <div class="item">
+            <div class="item-content">
+              <div class="item-main">${s.title} ${pill}</div>
+              <div class="item-sub">${s.date}${s.dist ? ' · ' + s.dist : ''}${s.note ? ' — ' + s.note : ''}</div>
+            </div>
+            <div class="item-actions">
+              <button type="button" class="cal-btn" onclick="downloadCalendarICS(${s.id}, '${s.date}', '${safeTitle}', '${safeDesc}')">В календарь</button>
+              <button type="button" class="del-btn" onclick="deleteCpSchedule(${s.id})">Удалить</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /* --- КАЛЬКУЛЯТОР СПЛИТОВ --- */
+    function setSplitMode(mode) {
+      splitMode = mode;
+      document.getElementById('modeReverseBtn').classList.toggle('active', mode === 'reverse');
+      document.getElementById('modeForwardBtn').classList.toggle('active', mode === 'forward');
+      document.getElementById('splitReverseBox').style.display = mode === 'reverse' ? 'block' : 'none';
+      document.getElementById('splitTacticWrap').style.display = mode === 'reverse' ? 'block' : 'none';
+      document.getElementById('splitForwardBox').style.display = mode === 'forward' ? 'block' : 'none';
+      renderSplitCalculator();
+    }
+
+    function buildSplitWeights(count, tactic) {
+      if (tactic !== 'negative' || count <= 1) return Array(count).fill(1);
+      return Array.from({ length: count }, (_, i) => 1 + 0.04 * (0.5 - i / (count - 1)));
+    }
+
+    function renderSplitCalculator() {
+      const totalDist = Number(document.getElementById('splitTotalDist').value);
+      const step = Math.min(Number(document.getElementById('splitStep').value), totalDist);
+      const count = Math.ceil(totalDist / step);
+      const tactic = document.getElementById('splitTactic').value;
+      const resultWrap = document.getElementById('splitResultWrap');
+
+      if (splitMode === 'reverse') {
+        const targetSec = parseTimeToSeconds(document.getElementById('splitTargetTime').value);
+        if (!isFinite(targetSec)) {
+          lastCalcTotalFormatted = '';
+          resultWrap.innerHTML = '<div class="empty">Введи корректное итоговое время</div>';
+          return;
+        }
+        lastCalcTotalFormatted = formatSeconds(targetSec);
+        const weights = buildSplitWeights(count, tactic);
+        const wSum = weights.reduce((a, b) => a + b, 0);
+        let acc = 0;
+        const rows = weights.map((w, i) => {
+          const segSec = (targetSec * w) / wSum;
+          acc += segSec;
+          return `<tr><td>${Math.min((i + 1) * step, totalDist)} м</td><td>${formatSeconds(segSec)}</td><td>${formatSeconds(acc)}</td></tr>`;
+        }).join('');
+        resultWrap.innerHTML = `
+          <table class="std-table">
+            <thead><tr><th>Отсечка</th><th>Время отрезка</th><th>Накопленное</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table>
+        `;
+      } else {
+        const grid = document.getElementById('splitInputsGrid');
+        const oldVals = Array.from(grid.querySelectorAll('input')).map(el => el.value);
+        grid.innerHTML = Array.from({ length: count }, (_, i) => `
+          <div>
+            <label>${Math.min((i + 1) * step, totalDist)} м</label>
+            <input type="text" placeholder="16.50" value="${oldVals[i] || ''}" oninput="updateForwardSplitSum()" />
+          </div>
+        `).join('');
+        updateForwardSplitSum();
+      }
+    }
+
+    function updateForwardSplitSum() {
+      const inputs = Array.from(document.querySelectorAll('#splitInputsGrid input'));
+      const totalDist = Number(document.getElementById('splitTotalDist').value);
+      const step = Math.min(Number(document.getElementById('splitStep').value), totalDist);
+      let acc = 0, valid = 0;
+      const rows = inputs.map((inp, i) => {
+        const sec = parseTimeToSeconds(inp.value);
+        if (isFinite(sec)) { acc += sec; valid++; }
+        return `<tr><td>${Math.min((i + 1) * step, totalDist)} м</td><td>${isFinite(sec) ? formatSeconds(sec) : '—'}</td><td>${isFinite(sec) ? formatSeconds(acc) : '—'}</td></tr>`;
+      }).join('');
+      lastCalcTotalFormatted = valid > 0 ? formatSeconds(acc) : '';
+      const avg = valid > 0 ? formatSeconds(acc / valid) : '—';
+      document.getElementById('splitResultWrap').innerHTML = `
+        <table class="std-table">
+          <thead><tr><th>Отсечка</th><th>Отрезок</th><th>Сумма</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+        <div class="hint-note">Итого: <strong>${lastCalcTotalFormatted || '—'}</strong> · Средний отрезок: <strong>${avg}</strong></div>
+      `;
+    }
+
+    function applySplitToComp(field) {
+      if (!lastCalcTotalFormatted) return;
+      document.getElementById(field === 'goal' ? 'cpGoal' : 'cpTime').value = lastCalcTotalFormatted;
+      document.getElementById('cpDist').value = `${document.getElementById('splitTotalDist').value} м`;
+      document.getElementById('compForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    /* --- ТРЕНИРОВКИ CRUD --- */
+    function updateDraftSum() {
+      const sum = draftTasks.reduce((acc, t) => acc + (Number(t.dist) || 0), 0);
+      document.getElementById('formSumPreview').textContent = `${sum.toLocaleString('ru-RU')} м`;
+    }
+
+    function renderTaskRows() {
+      const container = document.getElementById('tasksContainer');
+      document.getElementById('tasksCountLabel').textContent = `${draftTasks.length} из ${MAX_TASKS}`;
+      document.getElementById('addTaskBtn').disabled = draftTasks.length >= MAX_TASKS;
+      container.innerHTML = draftTasks.map((t, i) => `
+        <div class="task-row">
+          <div class="task-num">Задание ${i + 1}</div>
+          <input type="number" min="25" step="25" placeholder="Метры" value="${t.dist}" oninput="updateDraftTask(${i}, 'dist', this.value)" required />
+          <select onchange="updateDraftTask(${i}, 'style', this.value)">
+            ${['Кроль', 'Брасс', 'Баттерфляй', 'На спине', 'Комплекс'].map(s => `<option value="${s}" ${t.style === s ? 'selected' : ''}>${s}</option>`).join('')}
+          </select>
+          <input class="task-desc" type="text" placeholder="Например: разминка / 8×50" value="${String(t.desc || '').replace(/"/g, '&quot;')}" oninput="updateDraftTask(${i}, 'desc', this.value)" />
+          <button type="button" class="remove-task-btn" onclick="removeTaskRow(${i})" ${draftTasks.length === 1 ? 'style="visibility:hidden"' : ''}>×</button>
+        </div>
+      `).join('');
+      updateDraftSum();
+    }
+
+    function updateDraftTask(i, field, val) {
+      draftTasks[i][field] = val;
+      if (field === 'dist') updateDraftSum();
+    }
+
+    function addTaskRow() {
+      if (draftTasks.length >= MAX_TASKS) return;
+      draftTasks.push({ dist: '', style: 'Кроль', desc: '' });
+      renderTaskRows();
+    }
+
+    function removeTaskRow(i) {
+      if (draftTasks.length <= 1) return;
+      draftTasks.splice(i, 1);
+      renderTaskRows();
+    }
+
+    function startTrainingEdit(id) {
+      const tr = trainings.find(t => t.id === id);
+      if (!tr) return;
+      editingTrainingId = id;
+      document.getElementById('trDate').value = tr.date || todayISO;
+      document.getElementById('trNote').value = tr.note || '';
+      draftTasks = (Array.isArray(tr.tasks) && tr.tasks.length ? tr.tasks.slice(0, MAX_TASKS) : [{ dist: tr.dist || '', style: 'Кроль', desc: tr.style || '' }])
+        .map(t => ({ dist: String(t.dist || ''), style: t.style || 'Кроль', desc: t.desc || '' }));
+      document.getElementById('trEditBanner').classList.add('visible');
+      document.getElementById('trSubmitBtn').textContent = 'Сохранить изменения тренировки';
+      switchTab('training');
+      renderTaskRows();
+      document.getElementById('trainingForm').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function cancelTrainingEdit() {
+      editingTrainingId = null;
+      document.getElementById('trEditBanner').classList.remove('visible');
+      document.getElementById('trSubmitBtn').textContent = 'Сохранить тренировку';
+      document.getElementById('trDate').value = todayISO;
+      document.getElementById('trNote').value = '';
+      draftTasks = [{ dist: '', style: 'Кроль', desc: '' }];
+      renderTaskRows();
+    }
+
+    document.getElementById('trainingForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const tasks = draftTasks.slice(0, MAX_TASKS).map(t => ({ dist: Number(t.dist) || 0, style: t.style, desc: t.desc.trim() })).filter(t => t.dist > 0);
+      if (!tasks.length) return;
+      const payload = {
+        date: document.getElementById('trDate').value,
+        dist: tasks.reduce((s, t) => s + t.dist, 0),
+        style: tasks.length === 1 ? tasks[0].style : `${tasks.length} заданий`,
+        note: document.getElementById('trNote').value.trim(),
+        tasks
+      };
+      if (editingTrainingId !== null) {
+        trainings = trainings.map(t => t.id === editingTrainingId ? { ...t, ...payload } : t);
+        cancelTrainingEdit();
+      } else {
+        const id = Date.now();
+        trainings.unshift({ id, ...payload, cheer: pickById(CHEER_PHRASES, id) });
+        document.getElementById('trNote').value = '';
+        draftTasks = [{ dist: '', style: 'Кроль', desc: '' }];
+        renderTaskRows();
+      }
+      saveData();
+    });
+
+    function deleteTraining(id) {
+      if (editingTrainingId === id) cancelTrainingEdit();
+      trainings = trainings.filter(t => t.id !== id);
+      saveData();
+    }
+
+    /* --- СОРЕВНОВАНИЯ CRUD --- */
+    function startCompEdit(id) {
+      const cp = comps.find(c => c.id === id);
+      if (!cp) return;
+      editingCompId = id;
+      document.getElementById('cpDate').value = cp.date || todayISO;
+      document.getElementById('cpName').value = cp.name || '';
+      document.getElementById('cpDist').value = cp.dist || '';
+      document.getElementById('cpGoal').value = cp.goal || '';
+      document.getElementById('cpTime').value = cp.time || '';
+      document.getElementById('cpPlace').value = cp.place || '';
+      document.getElementById('cpEditBanner').classList.add('visible');
+      document.getElementById('cpSubmitBtn').textContent = 'Сохранить изменения соревнования';
+      switchTab('competition');
+      document.getElementById('compForm').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function cancelCompEdit() {
+      editingCompId = null;
+      document.getElementById('cpEditBanner').classList.remove('visible');
+      document.getElementById('cpSubmitBtn').textContent = 'Сохранить соревнование';
+      document.getElementById('cpDate').value = todayISO;
+      document.getElementById('cpName').value = '';
+      document.getElementById('cpDist').value = '';
+      document.getElementById('cpGoal').value = '';
+      document.getElementById('cpTime').value = '';
+      document.getElementById('cpPlace').value = '';
+    }
+
+    document.getElementById('compForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const payload = {
+        date: document.getElementById('cpDate').value,
+        name: document.getElementById('cpName').value.trim(),
+        dist: document.getElementById('cpDist').value.trim(),
+        goal: document.getElementById('cpGoal').value.trim(),
+        time: document.getElementById('cpTime').value.trim(),
+        place: document.getElementById('cpPlace').value.trim()
+      };
+      if (editingCompId !== null) {
+        comps = comps.map(c => c.id === editingCompId ? { ...c, ...payload } : c);
+        cancelCompEdit();
+      } else {
+        comps.unshift({ id: Date.now(), ...payload });
+        document.getElementById('cpDist').value = '';
+        document.getElementById('cpGoal').value = '';
+        document.getElementById('cpTime').value = '';
+        document.getElementById('cpPlace').value = '';
+      }
+      saveData();
+    });
+
+    function deleteComp(id) {
+      if (editingCompId === id) cancelCompEdit();
+      comps = comps.filter(c => c.id !== id);
+      saveData();
+    }
+
+    /* --- ГРАФИК --- */
+    function renderWeeklyChart() {
+      const days = [];
+      const shortDays = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date();
+        d.setDate(d.getDate() - i);
+        const iso = toLocalISO(d);
+        days.push({ iso, dist: trainings.filter(t => t.date === iso).reduce((s, t) => s + t.dist, 0), label: shortDays[d.getDay()], isToday: iso === todayISO });
+      }
+      const maxDist = Math.max(...days.map(d => d.dist), 1);
+      document.getElementById('weekTotalLabel').textContent = `${days.reduce((s, d) => s + d.dist, 0).toLocaleString('ru-RU')} м за неделю`;
+      document.getElementById('weeklyChart').innerHTML = days.map(d => {
+        const pct = d.dist > 0 ? Math.max((d.dist / maxDist) * 100, 6) : 0;
+        return `<div class="bar-col" title="${d.iso}: ${d.dist} м"><div class="bar-val">${d.dist > 0 ? d.dist : '—'}</div><div class="bar-track"><div class="bar-fill ${d.isToday ? 'today' : ''}" style="height:${pct}%"></div></div><div class="bar-label ${d.isToday ? 'today' : ''}">${d.label}</div></div>`;
+      }).join('');
+    }
+
+    /* --- СЕКУНДОМЕР С ОТСЕЧКАМИ ПОД РАЗРЯД --- */
+    let swRunning = false, swStartPerf = 0, swElapsedMs = 0, swTimer = null, swLaps = [];
+
+    function populateSwSelectors(keepEvent = true) {
+      const pool = document.getElementById('swPool').value;
+      const sex = document.getElementById('swSex').value;
+      const list = (pool === '50' ? STANDARDS_50 : STANDARDS_25)[sex] || [];
+      const evSelect = document.getElementById('swEvent');
+      const prevEv = keepEvent ? evSelect.value : '';
+      evSelect.innerHTML = list.map((r, i) => `<option value="${i}">${r.dist}</option>`).join('');
+      if (prevEv && list[Number(prevEv)]) evSelect.value = prevEv;
+
+      const ranks = pool === '50'
+        ? [['msmk', 'МСМК'], ['ms', 'МС'], ['kms', 'КМС'], ['r1', 'I разряд'], ['r2', 'II разряд'], ['r3', 'III разряд']]
+        : [['msmk', 'МСМК'], ['ms', 'МС'], ['kms', 'КМС'], ['r1', 'I разряд'], ['r2', 'II разряд'], ['r3', 'III разряд'], ['y1', 'I ю.'], ['y2', 'II ю.']];
+      const rkSelect = document.getElementById('swRank');
+      const prevRk = rkSelect.value || 'r1';
+      rkSelect.innerHTML = ranks.map(([k, l]) => `<option value="${k}">${l}</option>`).join('');
+      if (ranks.some(([k]) => k === prevRk)) rkSelect.value = prevRk;
+    }
+
+    function onSwConfigChange(poolChanged) {
+      if (poolChanged) {
+        document.getElementById('swStep').value = document.getElementById('swPool').value;
+      }
+      populateSwSelectors(true);
+      const pool = document.getElementById('swPool').value;
+      const sex = document.getElementById('swSex').value;
+      const evIdx = Number(document.getElementById('swEvent').value) || 0;
+      const rankKey = document.getElementById('swRank').value;
+      const row = ((pool === '50' ? STANDARDS_50 : STANDARDS_25)[sex] || [])[evIdx];
+      if (row && row[rankKey]) {
+        document.getElementById('swTargetTime').value = formatSeconds(parseTimeToSeconds(row[rankKey]));
+      }
+      renderSwPlan();
+    }
+
+    function formatStopwatch(ms) {
+      const totalCentis = Math.floor(ms / 10);
+      const centis = totalCentis % 100;
+      const totalSec = Math.floor(totalCentis / 100);
+      const s = totalSec % 60;
+      const m = Math.floor(totalSec / 60);
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}.${String(centis).padStart(2, '0')}`;
+    }
+
+    function updateStopwatchDisplay() {
+      const current = swRunning ? swElapsedMs + (performance.now() - swStartPerf) : swElapsedMs;
+      document.getElementById('swDisplay').textContent = formatStopwatch(current);
+    }
+
+    function toggleStopwatch() {
+      const btn = document.getElementById('swStartBtn');
+      if (!swRunning) {
+        swRunning = true;
+        swStartPerf = performance.now();
+        btn.textContent = 'Пауза';
+        swTimer = setInterval(updateStopwatchDisplay, 30);
+      } else {
+        swElapsedMs += performance.now() - swStartPerf;
+        swRunning = false;
+        btn.textContent = 'Старт';
+        clearInterval(swTimer);
+        updateStopwatchDisplay();
+      }
+    }
+
+    function addLap() {
+      const current = swRunning ? swElapsedMs + (performance.now() - swStartPerf) : swElapsedMs;
+      if (current <= 0) return;
+      const prevTotal = swLaps.length ? swLaps[swLaps.length - 1].totalMs : 0;
+      swLaps.push({ splitMs: current - prevTotal, totalMs: current });
+      renderSwPlan();
+    }
+
+    function resetStopwatch() {
+      swRunning = false;
+      clearInterval(swTimer);
+      swElapsedMs = 0;
+      swLaps = [];
+      document.getElementById('swStartBtn').textContent = 'Старт';
+      updateStopwatchDisplay();
+      renderSwPlan();
+    }
+
+    function renderSwPlan() {
+      const pool = document.getElementById('swPool').value;
+      const sex = document.getElementById('swSex').value;
+      const evIdx = Number(document.getElementById('swEvent').value) || 0;
+      const row = ((pool === '50' ? STANDARDS_50 : STANDARDS_25)[sex] || [])[evIdx];
+      if (!row) return;
+
+      const totalDist = row.m;
+      const step = Math.min(Number(document.getElementById('swStep').value) || Number(pool), totalDist);
+      const count = Math.ceil(totalDist / step);
+      const targetSec = parseTimeToSeconds(document.getElementById('swTargetTime').value);
+      const athlete = document.getElementById('swAthlete').value.trim();
+      const banner = document.getElementById('swPaceBanner');
+
+      if (!isFinite(targetSec)) {
+        banner.textContent = 'Укажи корректное целевое время (например 1:06.70).';
+        document.getElementById('swPlanTableWrap').innerHTML = '';
+        return;
+      }
+
+      const planSeg = targetSec / count;
+      const done = swLaps.length;
+      const lastTotalSec = done > 0 ? swLaps[done - 1].totalMs / 1000 : 0;
+      const remainingCount = count - done;
+
+      let reqSeg = planSeg;
+      if (done === 0) {
+        banner.innerHTML = `${athlete ? `<strong>${athlete}</strong> · ` : ''}<strong>${row.dist}</strong> (${pool} м) — план <strong>${formatSeconds(targetSec)}</strong> (по <strong>${formatSeconds(planSeg)}</strong> за ${step} м).`;
+      } else if (remainingCount > 0) {
+        const remTime = targetSec - lastTotalSec;
+        reqSeg = remTime / remainingCount;
+        const proj = (lastTotalSec / done) * count;
+        const remMeters = totalDist - Math.min(done * step, totalDist);
+        banner.innerHTML = remTime > 0
+          ? `${athlete ? `<strong>${athlete}</strong> · ` : ''}Осталось <strong>${remMeters} м</strong> (${remainingCount} отр.) и <strong>${formatSeconds(remTime)}</strong> до норматива → нужно плыть по <strong>${formatSeconds(reqSeg)}</strong> за ${step} м. Прогноз финиша: <strong>${formatSeconds(proj)}</strong>.`
+          : `${athlete ? `<strong>${athlete}</strong> · ` : ''}Время норматива уже пройдено (${formatSeconds(lastTotalSec)} из ${formatSeconds(targetSec)}). Прогноз финиша: <strong>${formatSeconds(proj)}</strong>.`;
+      } else {
+        const diff = lastTotalSec - targetSec;
+        const sign = diff > 0 ? '+' : '';
+        banner.innerHTML = `${athlete ? `<strong>${athlete}</strong> · ` : ''}Финиш! Итог: <strong>${formatSeconds(lastTotalSec)}</strong> (${diff <= 0 ? 'норматив выполнен ✅' : 'отставание'} <strong>${sign}${diff.toFixed(2)} с</strong>).`;
+      }
+
+      const rowsHtml = Array.from({ length: count }, (_, i) => {
+        const distMark = Math.min((i + 1) * step, totalDist);
+        const planCum = planSeg * (i + 1);
+        const lap = swLaps[i];
+        if (lap) {
+          const factSec = lap.totalMs / 1000;
+          const delta = factSec - planCum;
+          const dClass = delta <= 0 ? 'delta-ok' : 'delta-bad';
+          const sign = delta > 0 ? '+' : '';
+          return `<tr><td>${distMark} м</td><td>${formatSeconds(planCum)}</td><td><strong>${formatSeconds(factSec)}</strong> (+${formatSeconds(lap.splitMs / 1000)})</td><td class="${dClass}">${sign}${delta.toFixed(2)} с</td></tr>`;
+        }
+        const needText = remainingCount > 0 && targetSec - lastTotalSec > 0
+          ? `нужно по ~${formatSeconds(reqSeg)}`
+          : '—';
+        return `<tr><td>${distMark} м</td><td>${formatSeconds(planCum)}</td><td style="color:var(--muted)">${needText}</td><td>—</td></tr>`;
+      }).join('');
+
+      document.getElementById('swPlanTableWrap').innerHTML = `
+        <table class="std-table">
+          <thead><tr><th>Отсечка</th><th>План (накопл.)</th><th>Факт / ориентир</th><th>Δ к плану</th></tr></thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      `;
+    }
+
+    /* --- РАЗРЯДЫ --- */
+    function renderStandards() {
+      const pool = document.getElementById('stdPoolFilter').value;
+      const sex = document.getElementById('stdSexFilter').value;
+      const styleFilter = document.getElementById('stdStyleFilter').value;
+      const userSec = parseTimeToSeconds(document.getElementById('stdTimeInput').value);
+
+      const is50 = pool === '50';
+      const source = is50 ? STANDARDS_50 : STANDARDS_25;
+      const rows = (source[sex] || []).filter(r => styleFilter === 'all' || r.style === styleFilter);
+
+      document.getElementById('stdFootnote').textContent = is50
+        ? 'Бассейн 50 м (LCM): полная сетка МСМК–III по присланным скриншотам. Для 200 м брасс (М) II разряд оставлен как на сайте (3.57,50) — требует сверки.'
+        : 'Бассейн 25 м (SCM): сетка по присланным скриншотам (незаполненные на фото юношеские строки показаны как «—»).';
+
+      const ranks = is50
+        ? [['msmk', 'МСМК'], ['ms', 'МС'], ['kms', 'КМС'], ['r1', 'I'], ['r2', 'II'], ['r3', 'III']]
+        : [['msmk', 'МСМК'], ['ms', 'МС'], ['kms', 'КМС'], ['r1', 'I'], ['r2', 'II'], ['r3', 'III'], ['y1', 'I ю.'], ['y2', 'II ю.']];
+
+      document.getElementById('standardsHead').innerHTML = `<tr><th>Дистанция</th>${ranks.map(([, l]) => `<th>${l}</th>`).join('')}<th>Статус</th></tr>`;
+      document.getElementById('standardsBody').innerHTML = rows.map(r => {
+        let status = r.note ? '⚠️ Сверка' : '—';
+        if (userSec !== Infinity) {
+          const matched = ranks.find(([key]) => {
+            const ns = parseTimeToSeconds(r[key]);
+            return ns !== Infinity && userSec <= ns;
+          });
+          status = matched ? `Норматив ${matched[1]}` : `Ниже ${ranks[ranks.length - 1][1]}`;
+          if (r.note) status += ' (⚠️)';
+        }
+        return `<tr title="${r.note || ''}"><td>${r.dist}</td>${ranks.map(([k]) => `<td${(k === 'r2' && r.note) ? ' class="std-warn"' : ''}>${r[k] || '—'}</td>`).join('')}<td>${status}</td></tr>`;
+      }).join('');
+    }
+
+    /* --- БАССЕЙНЫ НА КАРТАХ --- */
+    function openPoolMap(provider) {
+      const extra = document.getElementById('poolQueryInput').value.trim();
+      localStorage.setItem('swimmer_pool_query', extra);
+      const q = encodeURIComponent(extra ? `${extra} бассейн` : 'бассейн');
+      let url = `https://yandex.by/maps/?text=${q}`;
+      if (provider === 'google') url = `https://www.google.com/maps/search/${q}`;
+      if (provider === '2gis') url = `https://2gis.ru/search/${q}`;
+      window.open(url, '_blank', 'noopener');
+    }
+
+    /* --- ОБЩИЙ РЕНДЕР --- */
+    function render() {
+      renderMotto();
+      document.getElementById('totalDistance').textContent = `${trainings.reduce((s, t) => s + t.dist, 0).toLocaleString('ru-RU')} м`;
+      document.getElementById('todayDistance').textContent = `${trainings.filter(t => t.date === todayISO).reduce((s, t) => s + t.dist, 0).toLocaleString('ru-RU')} м`;
+      document.getElementById('compCount').textContent = comps.length;
+
+      renderWeeklyChart();
+      renderTrSchedule();
+      renderCpSchedule();
+
+      const trList = document.getElementById('trainingList');
+      trList.innerHTML = !trainings.length
+        ? '<div class="empty">Пока нет записей о тренировках</div>'
+        : trainings.map(t => {
+            const tasksHtml = Array.isArray(t.tasks) && t.tasks.length
+              ? `<div class="item-tasks">${t.tasks.map((task, idx) => `<div class="item-task-line"><span>${idx + 1}. ${task.style}${task.desc ? ' — ' + task.desc : ''}</span><span>${task.dist.toLocaleString('ru-RU')} м</span></div>`).join('')}</div>`
+              : '';
+            return `
+              <div class="item">
+                <div class="item-content">
+                  <div class="item-main">${t.dist.toLocaleString('ru-RU')} м · ${t.style}</div>
+                  <div class="item-sub">${t.date}${t.note ? ' — ' + t.note : ''}</div>
+                  <div class="item-cheer">${t.cheer || pickById(CHEER_PHRASES, t.id || 0)}</div>
+                  ${tasksHtml}
+                </div>
+                <div class="item-actions">
+                  <button type="button" class="edit-btn" onclick="startTrainingEdit(${t.id})">Редактировать</button>
+                  <button type="button" class="del-btn" onclick="deleteTraining(${t.id})">Удалить</button>
+                </div>
+              </div>
+            `;
+          }).join('');
+
+      const bestByDist = {};
+      comps.forEach(c => {
+        const key = normalizeDistKey(c.dist);
+        const sec = parseTimeToSeconds(c.time);
+        if (sec !== Infinity && (bestByDist[key] === undefined || sec < bestByDist[key])) bestByDist[key] = sec;
+      });
+
+      const cpList = document.getElementById('compList');
+      cpList.innerHTML = !comps.length
+        ? '<div class="empty">Пока нет результатов соревнований</div>'
+        : comps.map(c => {
+            const key = normalizeDistKey(c.dist);
+            const sec = parseTimeToSeconds(c.time);
+            const goalSec = parseTimeToSeconds(c.goal);
+            const isPR = sec !== Infinity && bestByDist[key] === sec;
+            const diffDays = daysUntil(c.date);
+            const countdownBadge = diffDays === 0 ? '<span class="badge countdown-pill">Сегодня старт</span>' : (diffDays > 0 ? `<span class="badge countdown-pill">Через ${diffDays} дн.</span>` : '');
+
+            let goalBadge = '', cheerHtml = '';
+            if (sec !== Infinity && goalSec !== Infinity) {
+              const diff = sec - goalSec, sign = diff > 0 ? '+' : '';
+              if (diff <= 0) {
+                goalBadge = `<span class="badge goal-ok">Цель выполнена (${sign}${diff.toFixed(2)} с)</span>`;
+                cheerHtml = `<div class="item-cheer">${pickById(GOAL_HIT_CHEERS, c.id || 0)}</div>`;
+              } else if (diff <= 1) {
+                goalBadge = `<span class="badge goal-near">Рядом с целью (${sign}${diff.toFixed(2)} с)</span>`;
+                cheerHtml = `<div class="item-cheer">${pickById(GOAL_NEAR_CHEERS, c.id || 0)}</div>`;
+              } else {
+                goalBadge = `<span class="badge goal-miss">Разница ${sign}${diff.toFixed(2)} с</span>`;
+                cheerHtml = `<div class="item-cheer">${pickById(GOAL_MISS_CHEERS, c.id || 0)}</div>`;
+              }
+            }
+
+            const timeSummary = c.time ? `Факт: <strong>${c.time}</strong>${c.goal ? ` · Цель: ${c.goal}` : ''}` : (c.goal ? `Цель: <strong>${c.goal}</strong> · Факт ещё не внесён` : 'Время не указано');
+            const safeSummary = `${c.name} — ${c.dist}`.replace(/'/g, "\\'");
+            const safeDesc = [c.goal ? `Цель: ${c.goal}` : '', c.time ? `Факт: ${c.time}` : '', c.place || ''].filter(Boolean).join(' | ').replace(/'/g, "\\'");
+
+            return `
+              <div class="item ${isPR ? 'pr' : ''}">
+                <div class="item-content">
+                  <div class="item-main">${c.dist} ${countdownBadge} ${goalBadge} ${isPR ? '<span class="badge pr-badge">🏆 Личный рекорд</span>' : ''}</div>
+                  <div class="item-sub">${timeSummary}</div>
+                  <div class="item-sub">${c.date} · ${c.name}${c.place ? ' · ' + c.place : ''}</div>
+                  ${cheerHtml}
+                </div>
+                <div class="item-actions">
+                  <button type="button" class="edit-btn" onclick="startCompEdit(${c.id})">Редактировать</button>
+                  <button type="button" class="cal-btn" onclick="downloadCalendarICS(${c.id}, '${c.date}', '${safeSummary}', '${safeDesc}')">В календарь</button>
+                  <button type="button" class="del-btn" onclick="deleteComp(${c.id})">Удалить</button>
+                </div>
+              </div>
+            `;
+          }).join('');
+    }
+
+    renderTaskRows();
+    populateSwSelectors(false);
+    onSwConfigChange(true);
+    renderSplitCalculator();
+    renderStandards();
+    render();
+  </script>
+</body>
+</html>
